@@ -30,6 +30,7 @@ public final class Config {
 
     public static State defaults(Module m) {
         State s = new State();
+        Theme.paint(s);
         int i = m.ordinal();
         s.x = i < 12 ? 0f : 1f;
         s.y = (i < 12 ? i : i - 12) * 0.08f;

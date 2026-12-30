@@ -1,4 +1,4 @@
-# VanillaPlus 0.3.0 (Fabric 1.21.11)
+# VanillaPlus 0.5.0 (Fabric 1.21.11)
 
 **Status: not yet compiled or tested in game.**
 

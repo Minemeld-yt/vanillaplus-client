@@ -56,7 +56,7 @@ public final class Hud {
             h = items.isEmpty() ? 13 * lines.size() : 18 * items.size();
         } else if (m == Module.KEYSTROKES) {
             w = 64;
-            h = 80;
+            h = 92;
         } else {
             lines.addAll(text(mc, m));
             if (lines.isEmpty() && preview) lines.add(m.title);
@@ -82,8 +82,9 @@ public final class Hud {
             key(ctx, s, o.backKey, "S", null, 22, 22, 20, 20, color, bg);
             key(ctx, s, o.rightKey, "D", null, 44, 22, 20, 20, color, bg);
             key(ctx, s, o.jumpKey, "", null, 0, 44, 64, 10, color, bg);
-            key(ctx, s, o.attackKey, "LMB", LEFT.size() + " CPS", 0, 56, 31, 24, color, bg);
-            key(ctx, s, o.useKey, "RMB", RIGHT.size() + " CPS", 33, 56, 31, 24, color, bg);
+            key(ctx, s, o.sneakKey, "SHIFT", null, 0, 56, 64, 10, color, bg);
+            key(ctx, s, o.attackKey, "LMB", LEFT.size() + " CPS", 0, 68, 31, 24, color, bg);
+            key(ctx, s, o.useKey, "RMB", RIGHT.size() + " CPS", 33, 68, 31, 24, color, bg);
         } else if (!items.isEmpty()) {
             ctx.fill(0, 0, w, h, bg);
             for (int i = 0; i < items.size(); i++) {

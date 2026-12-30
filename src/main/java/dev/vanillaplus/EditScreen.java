@@ -22,16 +22,22 @@ public class EditScreen extends UiScreen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        mx = mouseX;
-        my = mouseY;
-        hits.clear();
+        begin(mouseX, mouseY);
+        if (Theme.data.grid) {
+            for (int gx = 16; gx < width; gx += 16) ctx.fill(gx, 0, gx + 1, height, 0x30FFFFFF);
+            for (int gy = 16; gy < height; gy += 16) ctx.fill(0, gy, width, gy + 1, 0x30FFFFFF);
+        }
         if (dragging != null) {
             int[] box = boxes.get(dragging);
             Config.State s = Config.get(dragging);
             s.x = (float) Math.max(0, Math.min(1, (mouseX - grabX) / Math.max(1, width - box[2])));
             s.y = (float) Math.max(0, Math.min(1, (mouseY - grabY) / Math.max(1, height - box[3])));
+            if (Theme.data.grid && Theme.data.snap) {
+                s.x = Math.min(1f, Math.round(s.x * (width - box[2]) / 16f) * 16f / Math.max(1, width - box[2]));
+                s.y = Math.min(1f, Math.round(s.y * (height - box[3]) / 16f) * 16f / Math.max(1, height - box[3]));
+            }
             // snap to edges and screen centre
-            for (float g : new float[]{0f, 0.5f, 1f}) {
+            for (float g : Theme.data.snap ? new float[]{0f, 0.5f, 1f} : new float[0]) {
                 if (Math.abs(s.x - g) * (width - box[2]) < 6) {
                     s.x = g;
                     if (g == 0.5f) ctx.fill(width / 2, 0, width / 2 + 1, height, 0x80FFFF55);
@@ -56,14 +62,27 @@ public class EditScreen extends UiScreen {
         }
         ctx.drawCenteredTextWithShadow(textRenderer, "Drag to move, scroll to resize, Esc to finish",
                 width / 2, height / 2 - 20, 0xFFFFFFFF);
-        button(ctx, showList ? "Hide list" : "Modules", width / 2 - 36, height / 2 - 8, 72, 16, Theme.accent(),
-                () -> showList = !showList);
+        int bx = width / 2 - 130, by = height / 2 - 8;
+        button(ctx, "Grid: " + (Theme.data.grid ? "ON" : "OFF"), bx, by, 52, 16, Theme.data.grid,
+                () -> Theme.data.grid = !Theme.data.grid);
+        button(ctx, "Snap: " + (Theme.data.snap ? "ON" : "OFF"), bx + 54, by, 52, 16, Theme.data.snap,
+                () -> Theme.data.snap = !Theme.data.snap);
+        button(ctx, showList ? "Hide list" : "Modules", bx + 108, by, 52, 16, showList, () -> showList = !showList);
+        button(ctx, "Reset", bx + 162, by, 46, 16, false, () -> {
+            for (Module m : Module.values()) {
+                Config.State now = Config.get(m), def = Config.defaults(m);
+                now.x = def.x;
+                now.y = def.y;
+                now.scale = def.scale;
+            }
+        });
+        button(ctx, "Save", bx + 210, by, 50, 16, true, this::close);
         if (!showList) return;
         int i = 0, perColumn = Math.max(1, (height - 8) / 14);
         for (Module m : Module.values()) {
             if (!m.isHud()) continue;
             button(ctx, m.title, 4 + i / perColumn * 108, 4 + i % perColumn * 14, 106, 13,
-                    Config.on(m) ? 0xFF2E8B50 : Theme.card(), () -> Config.get(m).enabled = !Config.on(m));
+                    Config.on(m), () -> Config.get(m).enabled = !Config.on(m));
             i++;
         }
     }
@@ -110,5 +129,8 @@ public class EditScreen extends UiScreen {
     public void close() { client.setScreen(parent); }
 
     @Override
-    public void removed() { Config.save(null); }
+    public void removed() {
+        Config.save(null);
+        Theme.save();
+    }
 }
