@@ -7,6 +7,10 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -16,6 +20,7 @@ import org.lwjgl.glfw.GLFW;
 public class VanillaPlus implements ClientModInitializer {
     public static double lastX, lastZ;
     public static String death;
+    public static boolean vanillaTitle;
     private static KeyBinding menu, zoom, watch;
     private static long watchStart, watchTotal;
     private static boolean wasDead;
@@ -24,8 +29,8 @@ public class VanillaPlus implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        Config.read(null);
         Theme.load();
+        Config.read(null);
         var category = KeyBinding.Category.create(Identifier.of("vanillaplus", "main"));
         menu = bind("menu", GLFW.GLFW_KEY_RIGHT_SHIFT, category);
         zoom = bind("zoom", GLFW.GLFW_KEY_C, category);
@@ -35,6 +40,16 @@ public class VanillaPlus implements ClientModInitializer {
             if (mc.player != null) { lastX = mc.player.getX(); lastZ = mc.player.getZ(); }
         });
         ClientTickEvents.END_CLIENT_TICK.register(VanillaPlus::tick);
+        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (!(screen instanceof InventoryScreen || screen instanceof CreativeInventoryScreen)) return;
+            ScreenEvents.afterRender(screen).register((current, ctx, mouseX, mouseY, delta) -> {
+                var font = client.textRenderer;
+                int x = ctx.getScaledWindowWidth() - font.getWidth("VanillaPlus") - 6;
+                int y = ctx.getScaledWindowHeight() - 14;
+                ctx.drawTextWithShadow(font, "Vanilla", x, y, 0xFFFFFFFF);
+                ctx.drawTextWithShadow(font, "Plus", x + font.getWidth("Vanilla"), y, Theme.accent());
+            });
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> death = null);
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { restore(mc); Config.save(null); });
     }
@@ -45,7 +60,9 @@ public class VanillaPlus implements ClientModInitializer {
     }
 
     private static void tick(MinecraftClient mc) {
-        while (menu.wasPressed()) mc.setScreen(new MenuScreen());
+        if (!vanillaTitle && mc.currentScreen != null && mc.currentScreen.getClass() == TitleScreen.class)
+            mc.setScreen(new VpTitleScreen());
+        while (menu.wasPressed()) mc.setScreen(new MenuScreen(null));
         while (watch.wasPressed()) {
             long now = System.currentTimeMillis();
             if (watchStart == 0) {
